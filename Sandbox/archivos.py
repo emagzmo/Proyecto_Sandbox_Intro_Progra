@@ -1,4 +1,4 @@
-"""archivos.py  (Persona A)
+"""archivos.py  
 Guardar y cargar mapas en JSON legible, con validación.
 
 Formato (version 1):
