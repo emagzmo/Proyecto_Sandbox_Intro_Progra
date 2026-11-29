@@ -7,7 +7,7 @@ COLOR_BASE = {
     PLANTA_1: "#B6F06A", PLANTA_2: "#38B24A", PLANTA_3: "#1B7A2E",
     ANIMAL: "#B5733A", TRONCO: "#6B4423",
     ANIMAL_CABEZA: "#8B5A2B", ANIMAL_OJO: "#111111", ANIMAL_PATA: "#5A3A1E",
-    FLOR: "#FF6FB5",
+    FLOR: "#FF6FB5", ANIMAL_NARIZ: "#2B1B10", ANIMAL_VIENTRE: "#E0A96D",
 }
 
 
@@ -27,3 +27,5 @@ def texto_para(color):
 PALETA = {cod: [c, ajustar(c, 14), ajustar(c, -14)] for cod, c in COLOR_BASE.items()}
 PALETA[AIRE] = ["#87CEEB", "#87CEEB", "#87CEEB"]
 PALETA[FUEGO] = ["#FF8A00", "#FFC400", "#E63B00"]
+# La semilla se dibuja como un puntito sobre el fondo de aire (ver interfaz.py)
+PALETA[SEMILLA] = list(PALETA[AIRE])
