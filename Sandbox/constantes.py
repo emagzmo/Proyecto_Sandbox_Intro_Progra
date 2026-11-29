@@ -25,6 +25,8 @@ ANIMAL_CABEZA = 13   # extra: cabeza del animal
 ANIMAL_OJO = 14      # extra: ojo del animal
 ANIMAL_PATA = 15     # extra: patas del animal
 FLOR = 16            # extra: flores de la planta (etapa 3)
+ANIMAL_NARIZ = 17    # extra: hocico del animal
+ANIMAL_VIENTRE = 18  # extra: vientre claro del animal
 
 NOMBRES = {
     AIRE: "Aire", ARENA: "Arena", AGUA: "Agua", PIEDRA: "Piedra",
@@ -33,6 +35,7 @@ NOMBRES = {
     PLANTA_3: "Planta (etapa 3)", ANIMAL: "Animal", TRONCO: "Tronco",
     ANIMAL_CABEZA: "Animal (cabeza)", ANIMAL_OJO: "Animal (ojo)",
     ANIMAL_PATA: "Animal (pata)", FLOR: "Flor",
+    ANIMAL_VIENTRE: "Animal (vientre)", ANIMAL_NARIZ: "Animal (nariz)",
 }
 
 CODIGOS_VALIDOS = set(NOMBRES.keys())
