@@ -103,8 +103,8 @@ class Aplicacion(tk.Tk):
         tk.Button(marco, text="Cargar mapa", command=self._cargar).pack(fill="x", pady=1)
         tk.Button(marco, text="Limpiar mapa", command=self._limpiar).pack(fill="x", pady=1)
 
-        tk.Label(self, textvariable=self.estado, anchor="w", relief="sunken"
-                 ).grid(row=1, column=0, columnspan=2, sticky="we")
+        self.barra = tk.Label(self, textvariable=self.estado, anchor="w", relief="sunken")
+        self.barra.grid(row=1, column=0, columnspan=2, sticky="we")
 
     def _dimensionar(self, filas, cols=None):
         """Tamaño de celda (self.cel) y columnas para que el mundo llene la pantalla.

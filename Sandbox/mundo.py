@@ -219,8 +219,8 @@ class Mundo:
         for pos in [p for p in self.semillas if self.matriz[p[0]][p[1]] != SEMILLA]:
             del self.semillas[pos]
 
-        columnas = range(self.n) if self._paso_cuenta % 2 == 0 else range(self.n - 1, -1, -1)
-        for f in range(self.n - 1, -1, -1):                  # de abajo hacia arriba
+        columnas = range(self.cols) if self._paso_cuenta % 2 == 0 else range(self.cols - 1, -1, -1)
+        for f in range(self.filas - 1, -1, -1):                  # de abajo hacia arriba
             fila = self.matriz[f]
             for c in columnas:
                 regla = REGLAS.get(fila[c])
@@ -232,7 +232,7 @@ class Mundo:
 
     def _apoyada(self, p):
         f = p.fila + 1
-        if f >= self.n:
+        if f >= self.filas:
             return True
         cod = self.matriz[f][p.col]
         return cod in SOLIDOS_SOPORTE or cod == FUEGO
