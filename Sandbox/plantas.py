@@ -47,8 +47,8 @@ class Planta:
         for f, c, _ in nuevas:
             if not mundo.dentro(f, c):
                 return                                  # sin espacio (borde)
-            if (f, c) not in propias and mundo.matriz[f][c] != AIRE:
-                return                                  # sin espacio (obstáculo)
+            if (f, c) not in propias and mundo.matriz[f][c] not in (AIRE, SEMILLA):
+                return                                  # sin espacio (obstáculo; una semilla se consume)
         nuevas_pos = {(f, c) for f, c, _ in nuevas}
         for f, c, cod in self.celdas:            # limpia casillas que ya no forman parte
             if (f, c) not in nuevas_pos and mundo.matriz[f][c] == cod:
