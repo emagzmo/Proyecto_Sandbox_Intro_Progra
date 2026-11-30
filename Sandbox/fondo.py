@@ -39,14 +39,22 @@ def cargar_fondo():
     return None
 
 
-def ajustar_fondo(imagen, lado):
-    """Recorta un cuadrado centrado (el mundo es cuadrado) y lo escala a lado x lado."""
+def ajustar_fondo(imagen, ancho, alto):
+    """Recorta de la imagen un rectángulo centrado con la proporción ancho:alto
+    (sin deformar) y lo escala a ancho x alto píxeles."""
     w, h = imagen.size
-    s = min(w, h)
-    izq, arr = (w - s) // 2, (h - s) // 2
-    cuadrado = imagen.crop((izq, arr, izq + s, arr + s))
-    metodo = _remuestreo("LANCZOS" if lado < s else "NEAREST")
-    return cuadrado.resize((lado, lado), metodo)
+    proporcion = ancho / alto
+    if w / h > proporcion:                      # la imagen es más ancha: recorta los lados
+        nuevo_w = round(h * proporcion)
+        izq = (w - nuevo_w) // 2
+        caja = (izq, 0, izq + nuevo_w, h)
+    else:                                       # la imagen es más alta: recorta arriba y abajo
+        nuevo_h = round(w / proporcion)
+        arr = (h - nuevo_h) // 2
+        caja = (0, arr, w, arr + nuevo_h)
+    recorte = imagen.crop(caja)
+    metodo = _remuestreo("LANCZOS" if ancho < recorte.width else "NEAREST")
+    return recorte.resize((ancho, alto), metodo)
 
 
 def tabla_rgba(paleta):
@@ -56,18 +64,18 @@ def tabla_rgba(paleta):
     return {cod: [rgba(h) for h in tonos] for cod, tonos in paleta.items()}
 
 
-def componer(matriz, n, tick, tabla, fondo):
+def componer(matriz, filas, cols, tick, tabla, fondo):
     """Cuadro final: el fondo ya ajustado con las celdas del mundo encima."""
     puntos = []
-    for f in range(n):
+    for f in range(filas):
         fila = matriz[f]
-        for c in range(n):
+        for c in range(cols):
             cod = fila[c]
             if cod == AIRE:
                 puntos.append(TRANSPARENTE)
             else:
                 puntos.append(tabla[cod][(f * 31 + c * 17 + (tick if cod == FUEGO else 0)) % 3])
-    capa = Image.new("RGBA", (n, n))
+    capa = Image.new("RGBA", (cols, filas))
     capa.putdata(puntos)
     capa = capa.resize(fondo.size, _remuestreo("NEAREST"))
     return Image.alpha_composite(fondo, capa)
