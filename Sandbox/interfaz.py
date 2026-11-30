@@ -19,7 +19,7 @@ MARGEN_Y = 100     # píxeles que se reservan para la barra de título y la barr
 HERRAMIENTAS = [
     ("Arena", ARENA), ("Agua", AGUA), ("Piedra", PIEDRA),
     ("Tierra", TIERRA), ("Fuego", FUEGO), ("Semilla", SEMILLA),
-    ("Planta", PLANTA_1), ("Animal", ANIMAL), ("Borrador", AIRE),
+    ("Animal", ANIMAL), ("Borrador", AIRE),
 ]
 
 
