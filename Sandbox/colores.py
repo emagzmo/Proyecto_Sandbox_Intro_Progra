@@ -27,5 +27,3 @@ def texto_para(color):
 PALETA = {cod: [c, ajustar(c, 14), ajustar(c, -14)] for cod, c in COLOR_BASE.items()}
 PALETA[AIRE] = ["#87CEEB", "#87CEEB", "#87CEEB"]
 PALETA[FUEGO] = ["#FF8A00", "#FFC400", "#E63B00"]
-# La semilla se dibuja como un puntito sobre el fondo de aire (ver interfaz.py)
-PALETA[SEMILLA] = list(PALETA[AIRE])

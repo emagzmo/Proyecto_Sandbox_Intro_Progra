@@ -1,11 +1,20 @@
-"""Interfaz gráfica (Tkinter): paleta, pincel, área, guardar/cargar y simulación."""
+"""Interfaz gráfica (Tkinter): paleta, pincel, área, guardar/cargar y simulación.
+
+La ventana ocupa la pantalla: el lienzo toma todo el espacio a la derecha del panel y
+el mundo tiene tantas columnas como caben según el tamaño de celda. El fondo de cielo
+se recorta a la proporción del lienzo y se escala a su tamaño"""
+import os
 import tkinter as tk
-from tkinter import messagebox, filedialog
+from tkinter import messagebox, simpledialog
 
 from constantes import *
 from colores import PALETA, COLOR_BASE, texto_para
 from mundo import Mundo
 import archivos
+import fondo
+
+MARGEN_X = 16      # píxeles que se reservan a los lados de la ventana
+MARGEN_Y = 100     # píxeles que se reservan para la barra de título y la barra de tareas
 
 HERRAMIENTAS = [
     ("Arena", ARENA), ("Agua", AGUA), ("Piedra", PIEDRA),
@@ -21,6 +30,10 @@ class Aplicacion(tk.Tk):
         self.resizable(False, False)
 
         self.mundo = Mundo(N_INICIAL)
+        self.fondo_original = fondo.cargar_fondo()
+        self.fondo_ajustado = None
+        self.tabla = fondo.tabla_rgba(PALETA)
+        self.imagen_tk = None
         self.elemento = ARENA
         self.pausado = False
         self.tick = 0
@@ -35,7 +48,11 @@ class Aplicacion(tk.Tk):
         self.estado = tk.StringVar()
         self.botones = {}
 
+        archivos.asegurar_carpeta()
         self._crear_panel()
+        _, cols = self._dimensionar(N_INICIAL)
+        self.mundo = Mundo(N_INICIAL, cols)
+        self.geometry("+0+0")
         self._crear_lienzo()
         self._seleccionar(ARENA)
         self._ciclo()
@@ -44,6 +61,7 @@ class Aplicacion(tk.Tk):
     def _crear_panel(self):
         panel = tk.Frame(self, padx=8, pady=8)
         panel.grid(row=0, column=0, sticky="ns")
+        self.panel = panel
 
         marco = tk.LabelFrame(panel, text="Elementos", padx=4, pady=4)
         marco.pack(fill="x")
@@ -65,7 +83,7 @@ class Aplicacion(tk.Tk):
                  variable=self.tam_pincel, command=lambda _: self._actualizar_estado()
                  ).pack(fill="x")
 
-        marco = tk.LabelFrame(panel, text="Mundo (N × N)", padx=4, pady=4)
+        marco = tk.LabelFrame(panel, text="Mundo (filas)", padx=4, pady=4)
         marco.pack(fill="x")
         tk.Spinbox(marco, from_=N_MIN, to=N_MAX, width=5, textvariable=self.var_n
                    ).pack(side="left", padx=2)
@@ -88,9 +106,22 @@ class Aplicacion(tk.Tk):
         tk.Label(self, textvariable=self.estado, anchor="w", relief="sunken"
                  ).grid(row=1, column=0, columnspan=2, sticky="we")
 
+    def _dimensionar(self, filas, cols=None):
+        """Tamaño de celda (self.cel) y columnas para que el mundo llene la pantalla.
+        Con `cols` dado (mapa cargado) solo se ajusta el tamaño de celda para que quepa."""
+        self.update_idletasks()
+        ancho = self.winfo_screenwidth() - self.panel.winfo_reqwidth() - MARGEN_X
+        alto = self.winfo_screenheight() - self.barra.winfo_reqheight() - MARGEN_Y
+        if cols is None:
+            self.cel = max(3, alto // filas)
+            cols = max(N_MIN, min(COLS_MAX, ancho // self.cel))
+        else:
+            self.cel = max(3, min(alto // filas, ancho // cols))
+        return self.cel, cols
+    
     def _crear_lienzo(self):
-        n = self.mundo.n
-        self.cel = max(3, TAM_LIENZO // n)
+        filas, cols = self.mundo.filas, self.mundo.cols
+        ancho, alto = cols * self.cel, filas * self.cel
         if not hasattr(self, "lienzo"):
             self.lienzo = tk.Canvas(self, highlightthickness=0)
             self.lienzo.grid(row=0, column=1)
@@ -101,17 +132,20 @@ class Aplicacion(tk.Tk):
             self.lienzo.bind("<B3-Motion>", lambda e: self._borrar_click(e, False))
             self.lienzo.bind("<Motion>", self._mover_cursor)
             self.lienzo.bind("<Leave>", lambda e: self.lienzo.delete("cursor"))
-        self.lienzo.config(width=n * self.cel, height=n * self.cel)
+        self.lienzo.config(width=ancho, height=alto)
         self.lienzo.delete("all")
-        self.imagen = tk.PhotoImage(width=n, height=n)
+        self.imagen = tk.PhotoImage(width=cols, height=filas)
         self.imagen_zoom = None
+        self.imagen_tk = None
+        self.fondo_ajustado = (fondo.ajustar_fondo(self.fondo_original, ancho, alto)
+                               if self.fondo_original is not None else None)
         self.id_imagen = self.lienzo.create_image(0, 0, anchor="nw")
-        self.var_n.set(str(n))
+        self.var_n.set(str(filas))
 
     def _actualizar_estado(self):
-        self.estado.set(f"Elemento: {NOMBRES[self.elemento] if self.elemento != PLANTA_1 else 'Planta'}"
+        self.estado.set(f"Elemento: {NOMBRES[self.elemento]}"
                         f"  |  Pincel: {self.tam_pincel.get()}x{self.tam_pincel.get()}"
-                        f"  |  Mundo: {self.mundo.n}x{self.mundo.n}"
+                        f"  |  Mundo: {self.mundo.filas} filas x {self.mundo.cols} columnas"
                         f"  |  Clic izquierdo: dibujar · Clic derecho: borrar")
 
     def _seleccionar(self, cod):
@@ -122,18 +156,24 @@ class Aplicacion(tk.Tk):
 
     # ------------------------------------------------------------- dibujo
     def _dibujar(self):
-        m, n, t = self.mundo.matriz, self.mundo.n, self.tick
-        filas = []
-        for f in range(n):
+        m, filas, cols, t = self.mundo.matriz, self.mundo.filas, self.mundo.cols, self.tick
+        if self.fondo_ajustado is not None:
+            cuadro = fondo.componer(m, filas, cols, t, self.tabla, self.fondo_ajustado)
+            self.imagen_tk = fondo.a_tk(cuadro, self.imagen_tk)
+            self.lienzo.itemconfig(self.id_imagen, image=self.imagen_tk)
+            return
+        lineas = []
+        for f in range(filas):
             fila = m[f]
-            filas.append("{" + " ".join(
+            lineas.append("{" + " ".join(
                 PALETA[fila[c]][(f * 31 + c * 17 + (t if fila[c] == FUEGO else 0)) % 3]
-                for c in range(n)) + "}")
-        self.imagen.put(" ".join(filas))
+                for c in range(cols)) + "}")
+        self.imagen.put(" ".join(lineas))
         self.imagen_zoom = self.imagen.zoom(self.cel)
         self.lienzo.itemconfig(self.id_imagen, image=self.imagen_zoom)
 
     def _ciclo(self):
+        self.mundo.ticks_por_segundo = 1000 / max(1, self.retardo.get())
         if not self.pausado:
             self.mundo.simular_paso()
             self.tick += 1
@@ -142,8 +182,9 @@ class Aplicacion(tk.Tk):
 
     # -------------------------------------------------------------- mouse
     def _celda(self, e):
-        n = self.mundo.n
-        return (min(max(e.y // self.cel, 0), n - 1), min(max(e.x // self.cel, 0), n - 1))
+        m = self.mundo
+        return (min(max(e.y // self.cel, 0), m.filas - 1),
+                min(max(e.x // self.cel, 0), m.cols - 1))
 
     def _rango_pincel(self, f, c):
         s = self.tam_pincel.get()
@@ -154,6 +195,9 @@ class Aplicacion(tk.Tk):
         if codigo == ANIMAL:                 # un animal por clic
             if primera:
                 self.mundo.colocar(f, c, ANIMAL)
+            return
+        if codigo == SEMILLA:                # la semilla es un solo cubo, sin importar el pincel
+            self.mundo.colocar(f, c, SEMILLA)
             return
         filas, cols = self._rango_pincel(f, c)
         for ff in filas:
@@ -235,44 +279,100 @@ class Aplicacion(tk.Tk):
             if not (N_MIN <= n <= N_MAX):
                 raise ValueError
         except ValueError:
-            messagebox.showerror("N inválido", f"N debe ser un entero entre {N_MIN} y {N_MAX}.")
-            self.var_n.set(str(self.mundo.n))
+            messagebox.showerror("N inválido", f"Las filas deben ser un entero entre {N_MIN} y {N_MAX}.")
+            self.var_n.set(str(self.mundo.filas))
             return
-        if n != self.mundo.n:
-            if not messagebox.askyesno("Cambiar N", "Cambiar N reinicia el mundo. ¿Continuar?"):
-                self.var_n.set(str(self.mundo.n))
+        if n != self.mundo.filas:
+            if not messagebox.askyesno("Cambiar N", "Cambiar las filas reinicia el mundo. ¿Continuar?"):
+                self.var_n.set(str(self.mundo.filas))
                 return
+            _, cols = self._dimensionar(n)
             self.mundo = Mundo(n)
             self._crear_lienzo()
             self._actualizar_estado()
 
     def _guardar(self):
-        ruta = filedialog.asksaveasfilename(defaultextension=".json",
-                                            filetypes=[("Mapa JSON", "*.json")])
-        if not ruta:
+        """Guarda el mapa en la carpeta `mapas` pidiendo solo un nombre (sin explorador)."""
+        nombre = simpledialog.askstring("Guardar mapa", "Nombre del mapa:", parent=self)
+        if nombre is None:
+            return
+        nombre = archivos.nombre_valido(nombre)
+        if nombre is None:
+            messagebox.showerror("Nombre inválido", "Escribe un nombre para el mapa.")
+            return
+        ruta = archivos.ruta_de(nombre)
+        if os.path.exists(ruta) and not messagebox.askyesno(
+                "Guardar mapa", f"Ya existe un mapa llamado «{nombre}». ¿Reemplazarlo?"):
             return
         try:
+            archivos.asegurar_carpeta()
             archivos.guardar_mapa(self.mundo, ruta)
-            messagebox.showinfo("Guardar mapa", "Mapa guardado correctamente.")
+            messagebox.showinfo("Guardar mapa", f"Mapa «{nombre}» guardado en la carpeta mapas.")
         except OSError as e:
             messagebox.showerror("Error al guardar", str(e))
 
     def _cargar(self):
-        ruta = filedialog.askopenfilename(filetypes=[("Mapa JSON", "*.json"), ("Todos", "*.*")])
-        if not ruta:
+        """Ventana con la lista de mapas de la carpeta `mapas` para escoger uno."""
+        nombres = archivos.listar_mapas()
+        if not nombres:
+            messagebox.showinfo("Cargar mapa", "Aún no hay mapas guardados en la carpeta mapas.")
             return
+        ventana = tk.Toplevel(self)
+        ventana.title("Cargar mapa")
+        ventana.resizable(False, False)
+        ventana.transient(self)
+        tk.Label(ventana, text="Elige un mapa:").pack(anchor="w", padx=8, pady=(8, 0))
+        lista = tk.Listbox(ventana, width=32, height=min(12, len(nombres)), exportselection=False)
+        for n in nombres:
+            lista.insert("end", n)
+        lista.selection_set(0)
+        lista.pack(padx=8, pady=4)
+
+        def aceptar(_=None):
+            if not lista.curselection():
+                return
+            nombre = lista.get(lista.curselection()[0])
+            ventana.destroy()
+            self._cargar_nombre(nombre)
+
+        def eliminar():
+            if not lista.curselection():
+                return
+            i = lista.curselection()[0]
+            nombre = lista.get(i)
+            if messagebox.askyesno("Eliminar mapa", f"¿Eliminar «{nombre}»?", parent=ventana):
+                try:
+                    os.remove(archivos.ruta_de(nombre))
+                except OSError as e:
+                    messagebox.showerror("Error", str(e), parent=ventana)
+                    return
+                lista.delete(i)
+                if lista.size() == 0:
+                    ventana.destroy()
+                else:
+                    lista.selection_set(min(i, lista.size() - 1))
+
+        lista.bind("<Double-Button-1>", aceptar)
+        botones = tk.Frame(ventana)
+        botones.pack(pady=(0, 8))
+        tk.Button(botones, text="Cargar", width=8, command=aceptar).pack(side="left", padx=2)
+        tk.Button(botones, text="Eliminar", width=8, command=eliminar).pack(side="left", padx=2)
+        tk.Button(botones, text="Cancelar", width=8, command=ventana.destroy).pack(side="left", padx=2)
+        ventana.grab_set()
+
+    def _cargar_nombre(self, nombre):
         try:
-            nuevo = archivos.cargar_mapa(ruta)
+            nuevo = archivos.cargar_mapa(archivos.ruta_de(nombre))
         except archivos.ArchivoInvalido as e:
             messagebox.showerror("Archivo inválido", str(e))
             return
-        cambio = nuevo.n != self.mundo.n
         self.mundo = nuevo
-        if cambio:
-            self._crear_lienzo()
-        self.var_n.set(str(self.mundo.n))
+        self._dimensionar(nuevo.filas, nuevo.cols)
+        self._crear_lienzo()
+        self.var_n.set(str(self.mundo.filas))
         self._actualizar_estado()
 
     def _limpiar(self):
         if messagebox.askyesno("Limpiar mapa", "¿Restablecer todas las casillas a aire?"):
             self.mundo.limpiar()
+            
