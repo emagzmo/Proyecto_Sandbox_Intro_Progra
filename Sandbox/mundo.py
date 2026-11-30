@@ -125,7 +125,7 @@ class Mundo:
         return True
 
     def _colocar_animal(self, f, c):
-        c = max(0, min(c, self.n - Animal.ANCHO))
+        c = max(0, min(c, self.cols - Animal.ANCHO))
         for fila in range(f - Animal.ALTO + 1, -1, -1):     # si no cabe, busca hueco más arriba
             a = Animal(fila, c)
             if fila >= 0 and all(self.es_aire(af, ac) for af, ac, _ in a.celdas()):
