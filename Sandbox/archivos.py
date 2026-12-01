@@ -68,7 +68,7 @@ def guardar_mapa(mundo, ruta):
         "{\n"
         f'  "formato": "{FORMATO}",\n'
         f'  "version": {VERSION_ARCHIVO},\n'
-        f'  "n": {mundo.n},\n'
+        f'  "n": {mundo.filas},\n'
         f'  "columnas": {mundo.cols},\n'
         '  "matriz": [\n' + filas + "\n  ],\n"
         f'  "fuego": {json.dumps(fuego)},\n'
@@ -112,7 +112,7 @@ def cargar_mapa(ruta):
             if not _int(cod) or cod not in CODIGOS_VALIDOS:
                 raise ArchivoInvalido(f"Código inválido en fila {i}, columna {j}: {cod!r}.")
 
-    mundo = Mundo(n, con_suelo=False)
+    mundo = Mundo(n, cols, con_suelo=False)
     mundo.matriz = [fila[:] for fila in matriz]
 
     def en(f, c):
