@@ -41,6 +41,10 @@ NOMBRES = {
 CODIGOS_VALIDOS = set(NOMBRES.keys())
 CODIGOS_PLANTA = {PLANTA_1, PLANTA_2, PLANTA_3, TRONCO, FLOR}
 CODIGOS_ANIMAL = {ANIMAL, ANIMAL_CABEZA, ANIMAL_OJO, ANIMAL_PATA}
+# Plantas en su tamaño máximo: el agua y los animales las atraviesan y no se comen
+CODIGOS_PLANTA_MADURA = {PLANTA_3, TRONCO, FLOR}
+# Plantas en etapa 1 o 2: los animales se las comen
+CODIGOS_PLANTA_COMESTIBLE = {PLANTA_1, PLANTA_2}
 
 # Materiales que el fuego puede quemar
 INFLAMABLES = {PASTO, SEMILLA, PLANTA_1, PLANTA_2, PLANTA_3, TRONCO, FLOR}
@@ -48,20 +52,26 @@ INFLAMABLES = {PASTO, SEMILLA, PLANTA_1, PLANTA_2, PLANTA_3, TRONCO, FLOR}
 SOLIDOS_SOPORTE = {PIEDRA, TIERRA, PASTO, ARENA}
 
 # --- Tamaño del mundo ---
-N_MIN = 20
-N_MAX = 100
-N_INICIAL = 40
-TAM_LIENZO = 640  # píxeles aproximados del lado del lienzo
+N_MIN = 20           # mínimo de filas (y de columnas)
+N_MAX = 100          # máximo de filas
+N_INICIAL = 40       # filas iniciales; las columnas salen de la proporción de la pantalla
+COLS_MAX = 400       # máximo de columnas
 
 # --- Parámetros de la simulación ---
-PROB_HUMEDAD = 0.25          # tierra + agua -> pasto
-PROB_GERMINACION = 0.05      # semilla sobre pasto -> planta
-PROB_PROPAGACION = 0.50      # fuego -> material inflamable vecino
-FUEGO_VIDA_AIRE = (3, 6)     # duración del fuego sobre aire
-FUEGO_VIDA_MATERIAL = (6, 10)  # duración del fuego sobre material inflamable
+SEGUNDOS_SEMILLA = 3         # segundos que dura una semilla que no cayó sobre pasto
+SEGUNDOS_QUEMAR = 3          # segundos que arde CADA bloque inflamable antes de pasar el fuego a sus vecinos
+SEGUNDOS_CHISPA = 3          # segundos que espera una chispa en el suelo antes de apagarse o propagarse
+SEGUNDOS_COMER = 5           # cada cuántos segundos al animal le da hambre de pasto
+SEGUNDOS_MASTICAR = 2        # segundos que se queda quieto comiéndose un bloque de pasto
+SEGUNDOS_AHOGO = 1           # segundos en contacto con agua quieta para que el animal se ahogue
+ALTURA_APLASTA = 5           # bloques de arena sobre un animal atrapado que lo aplastan (más de este valor)
+TICKS_POR_SEGUNDO = 16.0     # valor inicial; la interfaz lo actualiza según el retardo por paso
 TICKS_POR_ETAPA = 40         # pasos entre etapas de crecimiento de una planta
 ETAPA_MAXIMA = 3
 VELOCIDAD_ANIMAL = 3         # el animal se mueve cada 3 pasos
+MAX_CAIDA_ANIMAL = 2         # bloques que baja de un escalón; con más vacío delante da la vuelta
+ANIMAL_CAE_AL_VACIO = True   # sin suelo en el borde inferior del mundo cae fuera y desaparece
+                             # (False: se queda quieto)
 ANIMAL_COME_PLANTAS = True   # funcionalidad opcional
 ANIMAL_MUERE_FUEGO = True    # funcionalidad opcional
 
